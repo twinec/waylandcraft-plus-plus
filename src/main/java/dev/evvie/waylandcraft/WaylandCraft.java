@@ -30,6 +30,8 @@ import dev.evvie.waylandcraft.grabs.MoveGrab;
 import dev.evvie.waylandcraft.grabs.PointerGrabMap;
 import dev.evvie.waylandcraft.grabs.PointerGrabMap.ImplicitGrab;
 import dev.evvie.waylandcraft.grabs.ResizeGrab;
+import dev.evvie.waylandcraft.grabs.ResizeGrab.ResizeEdges;
+import dev.evvie.waylandcraft.grabs.WindowGrab;
 import dev.evvie.waylandcraft.gui.AppLauncherScreen;
 import dev.evvie.waylandcraft.gui.WaylandHudRenderer;
 import dev.evvie.waylandcraft.gui.WindowManagerScreen;
@@ -302,6 +304,7 @@ public class WaylandCraft implements ClientModInitializer {
 	public void enableKeyboardCapture(boolean hardCapture) {
 		if(keyboardCaptureMode != KeyboardCaptureMode.NONE) return;
 		
+		KeyMapping.releaseAll();
 		keyboardCaptureMode = hardCapture ? KeyboardCaptureMode.HARD_CAPTURE : KeyboardCaptureMode.CAPTURE;
 		bridge.activateKeyboard();
 	}
@@ -658,6 +661,24 @@ public class WaylandCraft implements ClientModInitializer {
 		}
 		
 		if(pointerGrabs.isExclusiveGrabActive()) return true;
+		
+		// SDL numbers mouse buttons 1-based (LEFT=1, MIDDLE=2, RIGHT=3); see correctButtonCode.
+		int relevantAltModifiers = modifiers & ~(InputConstants.MOD_CAPS_LOCK | InputConstants.MOD_NUM_LOCK);
+		if(hoveredDisplay != null && !pointerGrabs.isImplicitActive() && action == 1 && (relevantAltModifiers & InputConstants.MOD_ALT) != 0) {
+			if(button == 1) {
+				WindowGrab grab = new WindowGrab(hoveredDisplay.target, button);
+				grab.supressFirstAltPress();
+				pointerGrabs.startExclusive(grab);
+			}
+			else if(button == 3) {
+				ResizeEdges edges = hoveredDisplay.target.resizeEdgesForGeometryLocal(hoveredDisplay.geometryLocal);
+				ResizeGrab grab = new ResizeGrab(button, hoveredDisplay.target, hoveredDisplay.surfaceLocalOrigin, edges);
+				grab.setOverrideCursor();
+				pointerGrabs.startExclusive(grab);
+			}
+			
+			return true;
+		}
 		
 		// Handle implicit pointer grab button presses
 		if(action == 1) {

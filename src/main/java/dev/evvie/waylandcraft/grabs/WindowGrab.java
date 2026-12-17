@@ -1,16 +1,26 @@
 package dev.evvie.waylandcraft.grabs;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.evvie.waylandcraft.displays.WindowDisplay;
+import dev.evvie.waylandcraft.utils.CursorShape;
 import net.minecraft.world.phys.Vec3;
 
 public class WindowGrab extends PointerGrab {
 	
 	private final WindowDisplay window;
+	private boolean suppressAltDown = false;
+	private boolean wasAltDown;
 	
 	public WindowGrab(WindowDisplay window, int button) {
 		super(button);
 		this.window = window;
 		window.anchorDistance = 2.0;
+		this.wasAltDown = isAltDown();
+	}
+	
+	public void supressFirstAltPress() {
+		this.suppressAltDown = true;
 	}
 	
 	private void checkValid() throws GrabDroppedException {
@@ -29,11 +39,25 @@ public class WindowGrab extends PointerGrab {
 		this.checkValid();
 	}
 	
+	private boolean isAltDown() {
+		return InputConstants.isKeyDown(InputConstants.KEY_LALT);
+	}
+	
 	@Override
 	public void moveWorld(Vec3 pos, Vec3 view, Vec3 up, float yRot, float xRot) throws GrabDroppedException {
 		this.checkValid();
 		
-		window.doGrabMove(pos, view, up, yRot);
+		wlc.cursorShape = CursorShape.ALL_RESIZE;
+		
+		boolean altDown = isAltDown();
+		if(wasAltDown && !altDown) {
+			suppressAltDown = false;
+		}
+		wasAltDown = altDown;
+		if(suppressAltDown) altDown = false;
+		
+		boolean ctrlDown = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL);
+		window.doGrabMove(pos, view, up, yRot, altDown, ctrlDown);
 	}
 
 	@Override

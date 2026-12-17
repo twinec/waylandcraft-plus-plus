@@ -10,6 +10,7 @@ import dev.evvie.waylandcraft.bridge.WLCAbstractWindow;
 import dev.evvie.waylandcraft.bridge.WLCSurface;
 import dev.evvie.waylandcraft.bridge.WLCToplevel;
 import dev.evvie.waylandcraft.grabs.MoveGrab;
+import dev.evvie.waylandcraft.grabs.ResizeGrab.ResizeEdges;
 import dev.evvie.waylandcraft.math.WorldPlane;
 import dev.evvie.waylandcraft.render.RenderUtils;
 import dev.evvie.waylandcraft.utils.WaylandCraftUtils;
@@ -141,10 +142,14 @@ public class WindowDisplay extends AbstractWindowDisplay {
 	}
 	
 	public void doGrabMove(Vec3 pos, Vec3 view, Vec3 up, float yRot) {
-		this.anchorToPosView(pos, view, up);
-		
 		boolean modDown = InputConstants.isKeyDown(InputConstants.KEY_LALT);
 		boolean ctrlDown = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL);
+		doGrabMove(pos, view, up, yRot, modDown, ctrlDown);
+	}
+
+	public void doGrabMove(Vec3 pos, Vec3 view, Vec3 up, float yRot, boolean modDown, boolean ctrlDown) {
+		this.anchorToPosView(pos, view, up);
+
 		if(modDown) {
 			this.tryAttachWalls(pos, view, yRot, ctrlDown);
 		}
@@ -256,6 +261,19 @@ public class WindowDisplay extends AbstractWindowDisplay {
 				return;
 			}
 		}
+	}
+	
+	public ResizeEdges resizeEdgesForGeometryLocal(Vec3 vec) {
+		double cx = vec.x - width / 2;
+		double cy = vec.y - height / 2;
+		
+		int hor = cx > 0.0 ? 1 : -1;
+		int ver = cy > 0.0 ? 1 : -1;
+		
+		if(Math.abs(cx) < (width / 2) / 3) hor = 0;
+		if(Math.abs(cy) < (height / 2) / 3) ver = 0;
+		
+		return ResizeEdges.forFactors(hor, ver);
 	}
 	
 	public static class DisplayHitResult {
